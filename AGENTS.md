@@ -71,11 +71,12 @@ make clean
 
 ```
 quota-ag/
-├── main.go                 # CLI entry point, flag parsing, display logic
+├── main.go                 # CLI entry point, flag parsing, watch mode
 ├── internal/
 │   ├── auth/               # OAuth2 authentication, token management
 │   ├── client/             # API client for Google Cloud Code
 │   ├── crypto/             # Encryption utilities (AES-256-GCM)
+│   ├── display/            # Terminal tables, progress bars, colors
 │   └── models/             # Shared data structures
 ```
 
@@ -103,21 +104,7 @@ import (
 ### Formatting
 
 - Use `go fmt` for all formatting
-- Use tabs for indentation (Go standard)
 - Maximum line length: 100 characters (soft limit)
-- No trailing whitespace
-
-### Naming Conventions
-
-| Type | Convention | Example |
-|------|------------|---------|
-| Exported types | PascalCase | `CloudCodeClient`, `QuotaStatus` |
-| Unexported types | camelCase | `accountToken` |
-| Exported functions | PascalCase | `NewCloudCodeClient`, `FetchQuota` |
-| Unexported functions | camelCase | `loadProjectInfo`, `doRequest` |
-| Constants (exported) | PascalCase | `DefaultTimeout` |
-| Constants (unexported) | camelCase | `baseURL`, `maxRetries` |
-| Variables | camelCase | `httpClient`, `accessToken` |
 
 ### Type Definitions
 
@@ -125,28 +112,10 @@ import (
 - Use `omitempty` for optional fields
 - Group related types in the same file
 
-```go
-type ModelQuota struct {
-    Name         string    `json:"name"`
-    ModelID      string    `json:"model_id"`
-    RemainingPct float64   `json:"remaining_pct"`
-    ResetTime    time.Time `json:"reset_time"`
-    ResetIn      string    `json:"reset_in,omitempty"`
-}
-```
-
 ### Error Handling
 
 - Always wrap errors with context using `fmt.Errorf`
 - Use `%w` verb for error wrapping to preserve error chain
-- Check errors immediately after function calls
-- Return early on errors
-
-```go
-if err != nil {
-    return nil, fmt.Errorf("failed to load project info: %w", err)
-}
-```
 
 For user-facing errors, write to stderr:
 
@@ -158,38 +127,12 @@ os.Exit(1)
 ### Comments
 
 - All exported types and functions must have doc comments
-- Comments should be complete sentences starting with the function/type name
-- Use `//` for single-line comments, not `/* */`
-
-```go
-// CloudCodeClient handles API calls to Google Cloud Code
-type CloudCodeClient struct { ... }
-
-// NewCloudCodeClient creates a new Cloud Code API client
-func NewCloudCodeClient(accessToken string) *CloudCodeClient { ... }
-```
-
-### Context Usage
-
-- Pass `context.Context` as the first parameter to functions that do I/O
-- Use `context.Background()` in main entry points
-- Use `http.NewRequestWithContext` for HTTP requests
-
-```go
-func (c *CloudCodeClient) FetchQuota(ctx context.Context) (*models.QuotaStatus, error)
-```
 
 ### HTTP Client Patterns
 
 - Always set timeouts on HTTP clients
 - Use retries with exponential backoff for transient errors
 - Set appropriate headers (Authorization, User-Agent, Content-Type)
-
-```go
-httpClient: &http.Client{
-    Timeout: 30 * time.Second,
-}
-```
 
 ### Security Considerations
 
@@ -204,14 +147,10 @@ httpClient: &http.Client{
 - Define flags at the top of main()
 - Use descriptive help text
 
-```go
-jsonOutput := flag.Bool("json", false, "Output in JSON format")
-watch := flag.Duration("watch", 0, "Auto-refresh interval (e.g., 30s, 1m)")
-```
-
 ## Dependencies
 
 - `golang.org/x/oauth2` - OAuth2 authentication
+- `golang.org/x/term` - Terminal width
 - Standard library only for crypto, HTTP, and JSON operations
 
 ## Common Tasks
